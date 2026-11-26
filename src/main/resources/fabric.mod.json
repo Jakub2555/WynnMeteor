@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "meteor_wynn",
+  "version": "${version}",
+  "name": "Meteor for Wynncraft",
+  "description": "Adds utils for the wynncraft server.",
+  "authors": [
+    "Jakub2555"
+  ],
+  "contact": {
+    "sources": "https://jakub.vip"
+  },
+  "icon": "assets/template/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "meteor": [
+      "vip.jakub.meteor_wynn.MeteorWynn"
+    ]
+  },
+  "mixins": [
+    "meteor_wynn.mixins.json"
+  ],
+  "custom": {
+    "meteor-client:color": "225,25,25",
+    "modmenu": {
+      "parent": {
+        "id": "meteor-client"
+      }
+    }
+  },
+  "depends": {
+    "java": ">=21",
+    "minecraft": ["${mc_version}"],
+    "meteor-client": "*"
+  },
+  "suggests": { "baritone": "*" }
+}
