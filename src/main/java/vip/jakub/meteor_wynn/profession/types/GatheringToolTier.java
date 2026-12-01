@@ -1,6 +1,6 @@
 package vip.jakub.meteor_wynn.profession.types;
 
-public enum AxeType {
+public enum GatheringToolTier {
     T1,
     T2,
     T3,

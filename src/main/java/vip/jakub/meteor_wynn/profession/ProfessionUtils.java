@@ -1,8 +1,15 @@
 package vip.jakub.meteor_wynn.profession;
 
+import net.minecraft.component.Component;
+import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import vip.jakub.meteor_wynn.profession.types.GatheringToolTier;
+import vip.jakub.meteor_wynn.profession.types.GatheringToolType;
 import vip.jakub.meteor_wynn.profession.types.ProfType;
 import vip.jakub.meteor_wynn.profession.types.ResourceType;
 
@@ -65,7 +72,7 @@ public class ProfessionUtils {
             if (resourceType == null)
                 continue;
 
-            Profession p = new Profession(profType, resourceType, e.getEntityPos(), e.getUuid());
+            Profession p = new Profession(profType, resourceType, e.getEntityPos(), e.getUuid(), e.getEntityPos().hashCode());
             professions.add(p);
 
             professionsCache.put(e.getEntityPos().hashCode(), p);
@@ -74,13 +81,27 @@ public class ProfessionUtils {
         return professions;
     }
 
-    public static void getGatheringToolType(ItemStack stack)
+    public static Optional<GatheringToolInfo> getGatheringToolType(ItemStack stack)
     {
+        Text customName = stack.get(DataComponentTypes.CUSTOM_NAME);
+        if (customName == null)
+            return Optional.empty();
 
+        final String customNameLower = customName.getString().toLowerCase();
+
+        Optional<GatheringToolType> type = Arrays.stream(GatheringToolType.values()).filter(v -> customNameLower.contains(v.name().toLowerCase())).findFirst();
+        Optional<GatheringToolTier> tier = Arrays.stream(GatheringToolTier.values()).filter(v -> customNameLower.contains(v.name().toLowerCase())).findFirst();
+
+        if (type.isEmpty() || tier.isEmpty())
+            return Optional.empty();
+
+        return Optional.of(new GatheringToolInfo(type.get(), tier.get()));
     }
 
     public static void clearCache()
     {
         professionsCache.clear();
     }
+
+    public record GatheringToolInfo(GatheringToolType type, GatheringToolTier tier) {}
 }

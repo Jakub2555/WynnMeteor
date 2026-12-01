@@ -1,18 +1,20 @@
 package vip.jakub.meteor_wynn.modules;
 
+import baritone.Baritone;
 import baritone.api.pathing.goals.GoalXZ;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.misc.InventoryTweaks;
 import meteordevelopment.meteorclient.utils.Utils;
+import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -24,6 +26,7 @@ import vip.jakub.meteor_wynn.profession.types.*;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 public class AutoProfession extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
@@ -68,6 +71,13 @@ public class AutoProfession extends Module {
         .build()
     );
 
+    private final Setting<Boolean> rightClick = sgGeneral.add(new BoolSetting.Builder()
+            .name("right click")
+            .description("Harvest with right click.")
+            .defaultValue(true)
+        .build()
+    );
+
     private final Setting<RotationType> rotationType = sgRotation.add(new EnumSetting.Builder<RotationType>()
             .name("rotation easing")
             .defaultValue(RotationType.LINEAR)
@@ -103,8 +113,8 @@ public class AutoProfession extends Module {
         super(MeteorWynn.CATEGORY, "AutoProfession", "Automatically does profing for you.");
     }
 
-    private Profession target;
-    private final double range = 3.5d;
+    private Profession professionTarget;
+    private final double harvestRange = 3.5d;
     private boolean rotating = false;
     private boolean harvesting = false;
 
@@ -121,18 +131,33 @@ public class AutoProfession extends Module {
     {
         Vec3d eye = mc.player.getEyePos();
         Vec3d look = mc.player.getRotationVec(1f);
-        Vec3d end = eye.add(look.multiply(range));
+        Vec3d end = eye.add(look.multiply(harvestRange));
         return box.raycast(eye, end).isPresent();
     }
 
-    @EventHandler
-    private void onRender3DEvent(Render3DEvent e)
+    private void reset()
     {
-        if (!rotating || this.target == null || mc.player == null || mc.world == null)
+        BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
+
+        rotating = false;
+        harvesting = false;
+        professionTarget = null;
+    }
+
+    private void pushBaritoneSettings()
+    {
+        BaritoneAPI.getSettings().allowBreak.value = false;
+        BaritoneAPI.getSettings().allowPlace.value = false;
+    }
+
+    @EventHandler
+    private void onRender3D(Render3DEvent e)
+    {
+        if (!rotating || this.professionTarget == null || mc.player == null || mc.world == null)
             return;
 
-        float targetYaw = (float) Rotations.getYaw(target.getPosition());
-        float targetPitch = (float) Rotations.getPitch(target.getPosition());
+        float targetYaw = (float) Rotations.getYaw(professionTarget.getPosition());
+        float targetPitch = (float) Rotations.getPitch(professionTarget.getPosition());
 
         float yaw = mc.player.getYaw();
         float pitch = mc.player.getPitch();
@@ -148,8 +173,8 @@ public class AutoProfession extends Module {
         }
 
         Box profBox = new Box(
-            target.getPosition().getX() - 0.4, target.getPosition().getY() - 0.5, target.getPosition().getZ() - 0.4,
-            target.getPosition().getX() + 0.4, target.getPosition().getY() + 0.4, target.getPosition().getZ() + 0.4
+            professionTarget.getPosition().getX() - 0.4, professionTarget.getPosition().getY() - 0.5, professionTarget.getPosition().getZ() - 0.4,
+            professionTarget.getPosition().getX() + 0.4, professionTarget.getPosition().getY() + 0.4, professionTarget.getPosition().getZ() + 0.4
         );
 
         e.renderer.box(profBox, color.get(), color.get(), ShapeMode.Both, 0);
@@ -159,7 +184,7 @@ public class AutoProfession extends Module {
     }
 
     @EventHandler
-    private void onTickEvent(TickEvent.Post e)
+    private void onTick(TickEvent.Post e)
     {
         if (mc.player == null || mc.world == null)
             return;
@@ -167,13 +192,16 @@ public class AutoProfession extends Module {
         if (rotating)
         {
             Box profBox = new Box(
-                target.getPosition().getX() - 0.3, target.getPosition().getY() - 0.5, target.getPosition().getZ() - 0.3,
-                target.getPosition().getX() + 0.3, target.getPosition().getY() + 0.3, target.getPosition().getZ() + 0.3
+                professionTarget.getPosition().getX() - 0.3, professionTarget.getPosition().getY() - 0.5, professionTarget.getPosition().getZ() - 0.3,
+                professionTarget.getPosition().getX() + 0.3, professionTarget.getPosition().getY() + 0.3, professionTarget.getPosition().getZ() + 0.3
             );
 
             if (isOverBox(profBox))
             {
-                Utils.rightClick();
+                if (rightClick.get())
+                    Utils.rightClick();
+                else
+                    Utils.leftClick();
 
                 rotating = false;
                 harvesting = true;
@@ -184,58 +212,58 @@ public class AutoProfession extends Module {
 
         ResourceType targetResource = getSelectedResource();
 
-        List<Profession> profSpots = ProfessionUtils.getProfessionsInRange(100f).stream().filter(p -> p.getResource().equals(targetResource)).toList();
+        List<Profession> professionSpots = ProfessionUtils.getProfessionsInRange(100f).stream().filter(p -> p.getResource().equals(targetResource)).toList();
 
-        if (target != null)
+        if (professionTarget != null)
         {
-            boolean targetValid = profSpots.stream().anyMatch((p) -> {
-                return target.getUuid().compareTo(p.getUuid()) == 0;
-            });
+            boolean targetValid = professionSpots.stream().anyMatch(p -> professionTarget.getPositionHash() == p.getPositionHash());
 
             if (!targetValid)
-            {
-                target = null;
-                harvesting = false;
-                BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
-            }
+                reset();
         }
 
-        if (target == null)
+        if (professionTarget == null)
         {
-            profSpots.stream().min(Comparator.comparingDouble((p) -> p.getPosition().squaredDistanceTo(mc.player.getEntityPos()))).ifPresent((p) -> {
-                target = p;
+            professionSpots.stream().min(Comparator.comparingDouble((p) -> p.getPosition().squaredDistanceTo(mc.player.getEntityPos()))).ifPresent((p) -> {
+                professionTarget = p;
                 BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalXZ((int) p.getPosition().getX(), (int) p.getPosition().getZ()));
             });
             return;
         }
 
-        if (mc.player.getBlockPos().getSquaredDistance(target.getPosition()) <= (Math.pow(range - (1.d + (Math.random() * 2 - 1)), 2)) && !harvesting)
+        if (mc.player.getBlockPos().getSquaredDistance(professionTarget.getPosition()) <= (Math.pow(harvestRange - (1.d + (Math.random() * 2 - 1)), 2)) && !harvesting)
         {
             BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
             rotating = true;
         } else if (!BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().isPathing() && !harvesting)
         {
             rotating = false;
-            BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalXZ((int) target.getPosition().getX(), (int) target.getPosition().getZ()));
+            BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalXZ((int) professionTarget.getPosition().getX(), (int) professionTarget.getPosition().getZ()));
         }
     }
 
     @Override
     public void onDeactivate() {
         super.onDeactivate();
-        BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
-        rotating = false;
-        target = null;
-        harvesting = false;
+        reset();
     }
 
     @Override
     public void onActivate() {
         super.onActivate();
-        BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
 
+        pushBaritoneSettings();
+        reset();
 
-        //if (InvUtils.testInHotbar())
+        Optional<ProfessionUtils.GatheringToolInfo> tool = ProfessionUtils.getGatheringToolType(mc.player.getMainHandStack());
+        if (tool.isEmpty())
+        {
+            reset();
+            this.disable();
+            return;
+        }
+
+        ChatUtils.sendMsg(Text.of("Tool: " + tool.get().type().name() + " | Tier: " + tool.get().tier().name()));
     }
 
     private enum RotationType {
