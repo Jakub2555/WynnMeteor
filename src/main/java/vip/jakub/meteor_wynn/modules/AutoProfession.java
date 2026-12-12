@@ -125,16 +125,14 @@ public class AutoProfession extends Module {
         };
     }
 
-    private boolean isOverBox(Box box)
-    {
+    private boolean isOverBox(Box box) {
         Vec3d eye = mc.player.getEyePos();
         Vec3d look = mc.player.getRotationVec(1f);
         Vec3d end = eye.add(look.multiply(harvestRange));
         return box.raycast(eye, end).isPresent();
     }
 
-    private void reset()
-    {
+    private void reset() {
         BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
 
         rotating = false;
@@ -142,15 +140,13 @@ public class AutoProfession extends Module {
         professionTarget = null;
     }
 
-    private void pushBaritoneSettings()
-    {
+    private void pushBaritoneSettings() {
         BaritoneAPI.getSettings().allowBreak.value = false;
         BaritoneAPI.getSettings().allowPlace.value = false;
     }
 
     @EventHandler
-    private void onRender3D(Render3DEvent e)
-    {
+    private void onRender3D(Render3DEvent e) {
         if (!rotating || this.professionTarget == null || mc.player == null || mc.world == null)
             return;
 
@@ -182,20 +178,17 @@ public class AutoProfession extends Module {
     }
 
     @EventHandler
-    private void onTick(TickEvent.Post e)
-    {
+    private void onTick(TickEvent.Post e) {
         if (mc.player == null || mc.world == null)
             return;
 
-        if (rotating)
-        {
+        if (rotating) {
             Box profBox = new Box(
                 professionTarget.getPosition().getX() - 0.3, professionTarget.getPosition().getY() - 0.5, professionTarget.getPosition().getZ() - 0.3,
                 professionTarget.getPosition().getX() + 0.3, professionTarget.getPosition().getY() + 0.3, professionTarget.getPosition().getZ() + 0.3
             );
 
-            if (isOverBox(profBox))
-            {
+            if (isOverBox(profBox)) {
                 if (rightClick.get())
                     Utils.rightClick();
                 else
