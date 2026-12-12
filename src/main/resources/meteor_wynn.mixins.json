@@ -3,7 +3,8 @@
   "package": "vip.jakub.meteor_wynn.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "MixinClientWorld"
+    "MixinClientWorld",
+    "MixinMouse"
   ],
   "injectors": {
     "defaultRequire": 1

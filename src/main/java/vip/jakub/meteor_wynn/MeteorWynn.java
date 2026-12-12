@@ -1,6 +1,7 @@
 package vip.jakub.meteor_wynn;
 
 import meteordevelopment.meteorclient.commands.Commands;
+import net.minecraft.client.Mouse;
 import vip.jakub.meteor_wynn.commands.DumpEntitiesCommand;
 import vip.jakub.meteor_wynn.commands.DumpItemCommand;
 import vip.jakub.meteor_wynn.commands.ProfClearCacheCommand;

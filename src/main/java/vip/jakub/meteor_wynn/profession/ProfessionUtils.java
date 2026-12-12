@@ -22,7 +22,7 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
 public class ProfessionUtils {
     private static final Map<Integer, Profession> professionsCache = new HashMap<>();
 
-    public static List<Profession> getProfessionsInRange(float range)
+    public static List<Profession> getProfessions()
     {
         if (mc.world == null || mc.player == null)
             return null;
@@ -34,8 +34,6 @@ public class ProfessionUtils {
             if (!(entity instanceof DisplayEntity.TextDisplayEntity e))
                 continue;
 
-            if (mc.player.distanceTo(e) > range)
-                continue;
             if (e.getData() == null)
                 continue;
             if (e.getData().text() == null)

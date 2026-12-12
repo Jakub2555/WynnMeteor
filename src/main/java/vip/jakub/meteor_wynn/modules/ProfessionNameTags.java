@@ -53,7 +53,7 @@ public class ProfessionNameTags extends Module {
             return;
 
         professions.clear();
-        professions = ProfessionUtils.getProfessionsInRange(100.f);
+        professions = ProfessionUtils.getProfessions();
         professions.sort(Comparator.comparing((p) -> p.getPosition().distanceTo(mc.gameRenderer.getCamera().getCameraPos())));
     }
 

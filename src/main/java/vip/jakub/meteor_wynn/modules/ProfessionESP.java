@@ -36,7 +36,7 @@ public class ProfessionESP extends Module {
 
     @EventHandler
     private void onRender3d(Render3DEvent event) {
-        ProfessionUtils.getProfessionsInRange(100.f).forEach((p) -> {
+        ProfessionUtils.getProfessions().forEach((p) -> {
             Box profBox = new Box(
                 p.getPosition().getX() - 0.5, p.getPosition().getY() - 0.5, p.getPosition().getZ() - 0.5,
                 p.getPosition().getX() + 0.5, p.getPosition().getY() + 0.5, p.getPosition().getZ() + 0.5

@@ -21,6 +21,9 @@ import baritone.api.BaritoneAPI;
 import vip.jakub.meteor_wynn.profession.Profession;
 import vip.jakub.meteor_wynn.profession.ProfessionUtils;
 import vip.jakub.meteor_wynn.profession.types.*;
+import vip.jakub.meteor_wynn.rotation.Rotation;
+import vip.jakub.meteor_wynn.rotation.RotationType;
+import vip.jakub.meteor_wynn.rotation.RotationUtils;
 
 import java.util.Comparator;
 import java.util.List;
@@ -91,12 +94,30 @@ public class AutoProfession extends Module {
         .build()
     );
 
-    private final Setting<Double> rotationRandom = sgRotation.add(new DoubleSetting.Builder()
-            .name("rotation randomness")
-            .description("Adds randomness to the rotations.")
+    private final Setting<Double> rotationJitter = sgRotation.add(new DoubleSetting.Builder()
+            .name("Jitter")
+            .description("Adds a jitter to the rotations.")
             .defaultValue(2.d)
             .min(0.d)
             .max(10.d)
+        .build()
+    );
+
+    private final Setting<Integer> overshootChance = sgRotation.add(new IntSetting.Builder()
+        .name("Overshoot chance")
+        .description("Chance to overshoot target")
+        .defaultValue(30)
+        .min(0)
+        .max(100)
+        .build()
+    );
+
+    private final Setting<Double> overshootDistance = sgRotation.add(new DoubleSetting.Builder()
+        .name("Overshoot distance")
+        .description("Distance to overshoot")
+        .defaultValue(2.d)
+        .min(0.d)
+        .max(10.d)
         .build()
     );
 
@@ -115,6 +136,15 @@ public class AutoProfession extends Module {
     private final double harvestRange = 3.5d;
     private boolean rotating = false;
     private boolean harvesting = false;
+
+    /*
+    *   Change baritone settings for AutoProfession
+     */
+    private void pushBaritoneSettings() {
+        BaritoneAPI.getSettings().allowBreak.value = false;
+        BaritoneAPI.getSettings().allowPlace.value = false;
+        BaritoneAPI.getSettings().freeLook.value = false;
+    }
 
     private ResourceType getSelectedResource() {
         return switch (profession.get()) {
@@ -140,31 +170,10 @@ public class AutoProfession extends Module {
         professionTarget = null;
     }
 
-    private void pushBaritoneSettings() {
-        BaritoneAPI.getSettings().allowBreak.value = false;
-        BaritoneAPI.getSettings().allowPlace.value = false;
-    }
-
     @EventHandler
     private void onRender3D(Render3DEvent e) {
-        if (!rotating || this.professionTarget == null || mc.player == null || mc.world == null)
+        if (this.professionTarget == null || mc.player == null || mc.world == null)
             return;
-
-        float targetYaw = (float) Rotations.getYaw(professionTarget.getPosition());
-        float targetPitch = (float) Rotations.getPitch(professionTarget.getPosition());
-
-        float yaw = mc.player.getYaw();
-        float pitch = mc.player.getPitch();
-
-        float dYaw = MathHelper.wrapDegrees(targetYaw - yaw);
-        float dPitch = targetPitch - pitch;
-
-        float t = 0.f;
-
-        switch (rotationType.get()) {
-            case LINEAR -> t = (float) (rotationSpeed.get() * e.frameTime);
-            case EXPONENTIAL -> t = 1f - (float) Math.exp((float) -rotationSpeed.get() * (float) e.frameTime);
-        }
 
         Box profBox = new Box(
             professionTarget.getPosition().getX() - 0.4, professionTarget.getPosition().getY() - 0.5, professionTarget.getPosition().getZ() - 0.4,
@@ -173,8 +182,18 @@ public class AutoProfession extends Module {
 
         e.renderer.box(profBox, color.get(), color.get(), ShapeMode.Both, 0);
 
-        mc.player.setYaw(yaw + dYaw * t);
-        mc.player.setPitch(MathHelper.clamp(pitch + dPitch * t, -90f, 90f));
+        Rotation targetRotation = new Rotation((float) Rotations.getYaw(professionTarget.getPosition()), (float) Rotations.getPitch(professionTarget.getPosition()));
+        Rotation currentRotation = new Rotation(mc.player.getYaw(), mc.player.getPitch());
+
+        Rotation deltaRotation = targetRotation.subtract(currentRotation);
+
+        float t = 0.f;
+        switch (rotationType.get()) {
+            case LINEAR -> t = (float) (rotationSpeed.get() * e.frameTime);
+            case EXPONENTIAL -> t = 1f - (float) Math.exp((float) -rotationSpeed.get() * (float) e.frameTime);
+        }
+
+        RotationUtils.rotatePlayer(deltaRotation.multiply(t));
     }
 
     @EventHandler
@@ -203,14 +222,10 @@ public class AutoProfession extends Module {
 
         ResourceType targetResource = getSelectedResource();
 
-        List<Profession> professionSpots = ProfessionUtils.getProfessionsInRange(100f).stream().filter(p -> p.getResource().equals(targetResource)).toList();
+        List<Profession> professionSpots = ProfessionUtils.getProfessions().stream().filter(p -> p.getResource().equals(targetResource)).toList();
 
-        if (professionTarget != null)
-        {
-            ChatUtils.sendMsg(Text.of("Target: " + professionTarget.getState().name() + " | " + professionTarget.getRemainingSeconds()));
-            if (professionTarget.getState() != ProfState.AVAILABLE)
-                reset();
-        }
+        if (professionTarget != null && professionTarget.getState() != ProfState.AVAILABLE)
+            reset();
 
         if (professionTarget == null)
         {
@@ -234,14 +249,11 @@ public class AutoProfession extends Module {
 
     @Override
     public void onDeactivate() {
-        super.onDeactivate();
         reset();
     }
 
     @Override
     public void onActivate() {
-        super.onActivate();
-
         pushBaritoneSettings();
         reset();
 
@@ -250,15 +262,6 @@ public class AutoProfession extends Module {
         {
             reset();
             this.disable();
-            return;
         }
-
-        ChatUtils.sendMsg(Text.of("Tool: " + tool.get().type().name() + " | Tier: " + tool.get().tier().name()));
-    }
-
-    private enum RotationType {
-        LINEAR,
-        EXPONENTIAL,
-        HUMANIZED
     }
 }
