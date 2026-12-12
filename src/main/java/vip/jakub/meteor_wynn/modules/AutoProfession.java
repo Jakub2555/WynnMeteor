@@ -1,6 +1,5 @@
 package vip.jakub.meteor_wynn.modules;
 
-import baritone.Baritone;
 import baritone.api.pathing.goals.GoalXZ;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
@@ -9,7 +8,6 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
-import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
@@ -216,15 +214,14 @@ public class AutoProfession extends Module {
 
         if (professionTarget != null)
         {
-            boolean targetValid = professionSpots.stream().anyMatch(p -> professionTarget.getPositionHash() == p.getPositionHash());
-
-            if (!targetValid)
+            ChatUtils.sendMsg(Text.of("Target: " + professionTarget.getState().name() + " | " + professionTarget.getRemainingSeconds()));
+            if (professionTarget.getState() != ProfState.AVAILABLE)
                 reset();
         }
 
         if (professionTarget == null)
         {
-            professionSpots.stream().min(Comparator.comparingDouble((p) -> p.getPosition().squaredDistanceTo(mc.player.getEntityPos()))).ifPresent((p) -> {
+            professionSpots.stream().filter((p) -> p.getState() == ProfState.AVAILABLE).min(Comparator.comparingDouble((p) -> p.getPosition().squaredDistanceTo(mc.player.getEntityPos()))).ifPresent((p) -> {
                 professionTarget = p;
                 BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalXZ((int) p.getPosition().getX(), (int) p.getPosition().getZ()));
             });

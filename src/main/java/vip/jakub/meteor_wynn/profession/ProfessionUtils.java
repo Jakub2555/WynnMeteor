@@ -14,6 +14,8 @@ import vip.jakub.meteor_wynn.profession.types.ProfType;
 import vip.jakub.meteor_wynn.profession.types.ResourceType;
 
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
@@ -72,13 +74,60 @@ public class ProfessionUtils {
             if (resourceType == null)
                 continue;
 
-            Profession p = new Profession(profType, resourceType, e.getEntityPos(), e.getUuid(), e.getEntityPos().hashCode());
+            Profession p = new Profession(profType, resourceType, e.getEntityPos(), e.getEntityPos().hashCode());
             professions.add(p);
 
             professionsCache.put(e.getEntityPos().hashCode(), p);
         }
 
+        updateProfessionTimers(professions);
+
         return professions;
+    }
+
+    private static final double TIMER_MATCH_DISTANCE = 2.0;
+    public static void updateProfessionTimers(List<Profession> professions) {
+        if (mc.world == null || mc.player == null)
+            return;
+
+        Set<Profession> matched = new HashSet<>();
+
+        for (Entity entity : mc.world.getEntities()) {
+            if (!(entity instanceof DisplayEntity.TextDisplayEntity e))
+                continue;
+
+            if (e.getData() == null || e.getData().text() == null)
+                continue;
+
+            String text = e.getData().text().getString();
+            int seconds = parseTimer(text);
+
+            if (seconds < 0)
+                continue;
+
+            Profession closest = null;
+            double closestDistance = TIMER_MATCH_DISTANCE;
+
+            for (Profession profession : professions) {
+
+                double distance = profession.getPosition().distanceTo(e.getEntityPos());
+
+                if (distance < closestDistance) {
+                    closestDistance = distance;
+                    closest = profession;
+                }
+            }
+
+            if (closest != null) {
+                closest.updateTimer(seconds);
+                matched.add(closest);
+            }
+        }
+
+        for (Profession profession : professions) {
+            if (!matched.contains(profession))
+                profession.setAvailable();
+        }
     }
 
     public static Optional<GatheringToolInfo> getGatheringToolType(ItemStack stack)
@@ -96,6 +145,20 @@ public class ProfessionUtils {
             return Optional.empty();
 
         return Optional.of(new GatheringToolInfo(type.get(), tier.get()));
+    }
+
+    private static final Pattern TIMER_PATTERN = Pattern.compile("^(\\d+)s$");
+    public static int parseTimer(String text) {
+        if (text == null)
+            return -1;
+
+        String cleaned = text.replaceAll("§[0-9a-fk-or]", "").trim();
+        Matcher matcher = TIMER_PATTERN.matcher(cleaned);
+
+        if (!matcher.matches())
+            return -1;
+
+        return Integer.parseInt(matcher.group(1));
     }
 
     public static void clearCache()
