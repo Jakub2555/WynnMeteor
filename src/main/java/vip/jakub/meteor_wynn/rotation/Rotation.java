@@ -12,7 +12,11 @@ public class Rotation {
     }
 
     public Rotation subtract(Rotation r) {
-        return new Rotation(MathHelper.wrapDegrees(this.yaw - r.getYaw()), this.pitch - r.getPitch());
+        return new Rotation(MathHelper.wrapDegrees(MathHelper.wrapDegrees(this.yaw - r.getYaw())), this.pitch - r.getPitch());
+    }
+
+    public Rotation add(Rotation r) {
+        return new Rotation(MathHelper.wrapDegrees(MathHelper.wrapDegrees(this.yaw + r.getYaw())), this.pitch + r.getPitch());
     }
 
     public Rotation multiply(float t) {
