@@ -1,4 +1,4 @@
-package vip.jakub.meteor_wynn.rotation;
+package vip.jakub.meteor_wynn.utils.rotation;
 
 import net.minecraft.util.math.MathHelper;
 

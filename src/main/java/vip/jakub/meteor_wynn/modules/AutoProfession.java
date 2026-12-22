@@ -19,13 +19,16 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import vip.jakub.meteor_wynn.MeteorWynn;
 import baritone.api.BaritoneAPI;
-import vip.jakub.meteor_wynn.gui.CurveEditorWidget;
-import vip.jakub.meteor_wynn.profession.Profession;
-import vip.jakub.meteor_wynn.profession.ProfessionUtils;
-import vip.jakub.meteor_wynn.profession.types.*;
-import vip.jakub.meteor_wynn.rotation.CurveUtils;
-import vip.jakub.meteor_wynn.rotation.Rotation;
-import vip.jakub.meteor_wynn.rotation.RotationUtils;
+import vip.jakub.meteor_wynn.gui.widgets.CurveEditorWidget;
+import vip.jakub.meteor_wynn.utils.profession.ProfessionCache;
+import vip.jakub.meteor_wynn.utils.profession.ProfessionState;
+import vip.jakub.meteor_wynn.utils.profession.ProfessionType;
+import vip.jakub.meteor_wynn.utils.profession.Profession;
+import vip.jakub.meteor_wynn.utils.profession.ProfessionUtils;
+import vip.jakub.meteor_wynn.utils.profession.resources.*;
+import vip.jakub.meteor_wynn.utils.rotation.CurveUtils;
+import vip.jakub.meteor_wynn.utils.rotation.Rotation;
+import vip.jakub.meteor_wynn.utils.rotation.RotationUtils;
 
 import java.util.Comparator;
 import java.util.List;
@@ -36,10 +39,34 @@ public class AutoProfession extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
     private final SettingGroup sgRotation = this.settings.createGroup("Rotation");
 
-    private final Setting<ProfType> profession = sgGeneral.add(new EnumSetting.Builder<ProfType>()
+    private final Setting<AutomationType> automationType = sgGeneral.add(new EnumSetting.Builder<AutomationType>()
+            .name("Automation type")
+            .description("Which way to perform profession farming.")
+            .defaultValue(AutomationType.RECORDING)
+        .build()
+    );
+
+    private final Setting<Boolean> rightClick = sgGeneral.add(new BoolSetting.Builder()
+        .name("Right click")
+        .description("Harvest with right click.")
+        .defaultValue(true)
+        .build()
+    );
+
+    private Setting<Boolean> repeatRecording = sgGeneral.add(new BoolSetting.Builder()
+            .name("Repeat")
+            .description("Repeat the recording until module stop.")
+            .defaultValue(true)
+            .visible(() -> automationType.get() == AutomationType.RECORDING)
+        .build()
+    );
+
+    // -- AUTOMATION TYPE DETECTION -----------------------------
+    private final Setting<ProfessionType> profession = sgGeneral.add(new EnumSetting.Builder<ProfessionType>()
             .name("Profession")
             .description("Which profession to work on.")
-            .defaultValue(ProfType.MINING)
+            .defaultValue(ProfessionType.MINING)
+            .visible(() -> automationType.get() == AutomationType.DETECTION)
         .build()
     );
 
@@ -47,7 +74,7 @@ public class AutoProfession extends Module {
             .name("Resource")
             .description("Resource to mine.")
             .defaultValue(OreType.COPPER)
-            .visible(() -> profession.get() == ProfType.MINING)
+            .visible(() -> profession.get() == ProfessionType.MINING && automationType.get() == AutomationType.DETECTION)
         .build()
     );
 
@@ -55,7 +82,7 @@ public class AutoProfession extends Module {
             .name("Resource")
             .description("Fish to catch.")
             .defaultValue(FishType.GUDGEON)
-            .visible(() -> profession.get() == ProfType.FISHING)
+            .visible(() -> profession.get() == ProfessionType.FISHING && automationType.get() == AutomationType.DETECTION)
         .build()
     );
 
@@ -63,7 +90,7 @@ public class AutoProfession extends Module {
             .name("Resource")
             .description("Grain to farm.")
             .defaultValue(GrainType.WHEAT)
-            .visible(() -> profession.get() == ProfType.FARMING)
+            .visible(() -> profession.get() == ProfessionType.FARMING && automationType.get() == AutomationType.DETECTION)
         .build()
     );
 
@@ -71,57 +98,45 @@ public class AutoProfession extends Module {
             .name("Resource")
             .description("Wood to cut.")
             .defaultValue(LogType.OAK)
-            .visible(() -> profession.get() == ProfType.WOODCUTTING)
+            .visible(() -> profession.get() == ProfessionType.WOODCUTTING && automationType.get() == AutomationType.DETECTION)
         .build()
     );
 
-    private final Setting<Boolean> rightClick = sgGeneral.add(new BoolSetting.Builder()
-            .name("Right click")
-            .description("Harvest with right click.")
-            .defaultValue(true)
-        .build()
-    );
-
-    private final Setting<Double> rotationDuration = sgRotation.add(
-        new DoubleSetting.Builder()
+    private final Setting<Double> rotationDuration = sgRotation.add(new DoubleSetting.Builder()
             .name("Rotation duration")
             .description("Rotation duration in milliseconds.")
             .defaultValue(500)
             .range(50, 3000)
             .sliderRange(50, 3000)
-            .build()
+        .build()
     );
 
-    private final Setting<Double> curveX1 = sgRotation.add(
-        new DoubleSetting.Builder()
+    private final Setting<Double> curveX1 = sgRotation.add(new DoubleSetting.Builder()
             .name("Curve x1")
             .defaultValue(0.42)
             .range(0, 1)
-            .build()
+        .build()
     );
 
-    private final Setting<Double> curveY1 = sgRotation.add(
-        new DoubleSetting.Builder()
+    private final Setting<Double> curveY1 = sgRotation.add(new DoubleSetting.Builder()
             .name("Curve y1")
             .defaultValue(0.0)
             .range(0, 1)
-            .build()
+        .build()
     );
 
-    private final Setting<Double> curveX2 = sgRotation.add(
-        new DoubleSetting.Builder()
+    private final Setting<Double> curveX2 = sgRotation.add(new DoubleSetting.Builder()
             .name("Curve x2")
             .defaultValue(0.58)
             .range(0, 1)
-            .build()
+        .build()
     );
 
-    private final Setting<Double> curveY2 = sgRotation.add(
-        new DoubleSetting.Builder()
+    private final Setting<Double> curveY2 = sgRotation.add(new DoubleSetting.Builder()
             .name("Curve y2")
             .defaultValue(1.0)
             .range(0, 1)
-            .build()
+        .build()
     );
 
     private final Setting<Double> jitterMultiplier = sgRotation.add(new DoubleSetting.Builder()
@@ -134,27 +149,27 @@ public class AutoProfession extends Module {
     );
 
     private final Setting<Integer> overshootChance = sgRotation.add(new IntSetting.Builder()
-        .name("Overshoot chance")
-        .description("Chance to overshoot target")
-        .defaultValue(30)
-        .min(0)
-        .max(100)
+            .name("Overshoot chance")
+            .description("Chance to overshoot target")
+            .defaultValue(30)
+            .min(0)
+            .max(100)
         .build()
     );
 
     private final Setting<Double> overshootDistance = sgRotation.add(new DoubleSetting.Builder()
-        .name("Overshoot distance")
-        .description("Distance to overshoot")
-        .defaultValue(2.d)
-        .min(0.d)
-        .max(10.d)
+            .name("Overshoot distance")
+            .description("Distance to overshoot")
+            .defaultValue(2.d)
+            .min(0.d)
+            .max(10.d)
         .build()
     );
 
     private final Setting<SettingColor> color = sgRotation.add(new ColorSetting.Builder()
-        .name("marker color")
-        .description("The color of the marker.")
-        .defaultValue(Color.RED)
+            .name("marker color")
+            .description("The color of the marker.")
+            .defaultValue(Color.RED)
         .build()
     );
 
@@ -313,14 +328,14 @@ public class AutoProfession extends Module {
 
         ResourceType targetResource = getSelectedResource();
 
-        List<Profession> professionSpots = ProfessionUtils.getProfessions().stream().filter(p -> p.getResource().equals(targetResource)).toList();
+        List<Profession> professionSpots = ProfessionCache.getAsList().stream().filter(p -> p.getResource().equals(targetResource)).toList();
 
-        if (professionTarget != null && professionTarget.getState() != ProfState.AVAILABLE)
+        if (professionTarget != null && professionTarget.getState() != ProfessionState.AVAILABLE)
             reset();
 
         if (professionTarget == null)
         {
-            professionSpots.stream().filter((p) -> p.getState() == ProfState.AVAILABLE).min(Comparator.comparingDouble((p) -> p.getPosition().squaredDistanceTo(mc.player.getEntityPos()))).ifPresent((p) -> {
+            professionSpots.stream().filter((p) -> p.getState() == ProfessionState.AVAILABLE).min(Comparator.comparingDouble((p) -> p.getPosition().squaredDistanceTo(mc.player.getEntityPos()))).ifPresent((p) -> {
                 professionTarget = p;
                 BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalXZ((int) p.getPosition().getX(), (int) p.getPosition().getZ()));
             });
@@ -389,5 +404,10 @@ public class AutoProfession extends Module {
         TARGET,
         JITTER,
         NONE
+    }
+
+    private enum AutomationType {
+        RECORDING,
+        DETECTION
     }
 }

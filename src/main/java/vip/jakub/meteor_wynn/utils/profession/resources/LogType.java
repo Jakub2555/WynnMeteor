@@ -1,4 +1,4 @@
-package vip.jakub.meteor_wynn.profession.types;
+package vip.jakub.meteor_wynn.utils.profession.resources;
 
 public enum LogType implements ResourceType {
     OAK("Oak Log"),
@@ -25,5 +25,10 @@ public enum LogType implements ResourceType {
     public String getDisplayName()
     {
         return displayName;
+    }
+
+    @Override
+    public String getName() {
+        return this.name();
     }
 }

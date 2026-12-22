@@ -1,17 +1,13 @@
-package vip.jakub.meteor_wynn.profession;
+package vip.jakub.meteor_wynn.utils.profession;
 
-import net.minecraft.component.Component;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import vip.jakub.meteor_wynn.profession.types.GatheringToolTier;
-import vip.jakub.meteor_wynn.profession.types.GatheringToolType;
-import vip.jakub.meteor_wynn.profession.types.ProfType;
-import vip.jakub.meteor_wynn.profession.types.ResourceType;
+import vip.jakub.meteor_wynn.utils.profession.tool.GatheringToolTier;
+import vip.jakub.meteor_wynn.utils.profession.tool.GatheringToolType;
+import vip.jakub.meteor_wynn.utils.profession.resources.ResourceType;
 
 import java.util.*;
 import java.util.regex.Matcher;
@@ -20,14 +16,10 @@ import java.util.regex.Pattern;
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 public class ProfessionUtils {
-    private static final Map<Integer, Profession> professionsCache = new HashMap<>();
-
-    public static List<Profession> getProfessions()
+    public static void updateProfessionList()
     {
         if (mc.world == null || mc.player == null)
-            return null;
-
-        List<Profession> professions = new ArrayList<>();
+            return;
 
         for (Entity entity : mc.world.getEntities())
         {
@@ -38,16 +30,11 @@ public class ProfessionUtils {
                 continue;
             if (e.getData().text() == null)
                 continue;
-
-            Profession profCached = professionsCache.get(e.getEntityPos().hashCode());
-            if (profCached != null)
-            {
-                professions.add(profCached);
+            if (ProfessionCache.isInCache(e.getEntityPos().hashCode()))
                 continue;
-            }
 
-            ProfType profType = null;
-            for (ProfType t : ProfType.values())
+            ProfessionType profType = null;
+            for (ProfessionType t : ProfessionType.values())
             {
                 if (e.getData().text().getString().toLowerCase().contains(t.name().toLowerCase()))
                 {
@@ -73,14 +60,8 @@ public class ProfessionUtils {
                 continue;
 
             Profession p = new Profession(profType, resourceType, e.getEntityPos(), e.getEntityPos().hashCode());
-            professions.add(p);
-
-            professionsCache.put(e.getEntityPos().hashCode(), p);
+            ProfessionCache.addToCache(p);
         }
-
-        updateProfessionTimers(professions);
-
-        return professions;
     }
 
     private static final double TIMER_MATCH_DISTANCE = 2.0;
@@ -157,11 +138,6 @@ public class ProfessionUtils {
             return -1;
 
         return Integer.parseInt(matcher.group(1));
-    }
-
-    public static void clearCache()
-    {
-        professionsCache.clear();
     }
 
     public record GatheringToolInfo(GatheringToolType type, GatheringToolTier tier) {}

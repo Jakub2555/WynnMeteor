@@ -1,11 +1,11 @@
-package vip.jakub.meteor_wynn.gui;
+package vip.jakub.meteor_wynn.gui.widgets;
 
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
 import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.gui.Click;
-import vip.jakub.meteor_wynn.rotation.CurveUtils;
+import vip.jakub.meteor_wynn.utils.rotation.CurveUtils;
 
 public class CurveEditorWidget extends WWidget {
     private final Setting<Double> x1, y1, x2, y2;

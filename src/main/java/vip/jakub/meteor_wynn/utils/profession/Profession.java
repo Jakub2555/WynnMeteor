@@ -1,25 +1,20 @@
-package vip.jakub.meteor_wynn.profession;
+package vip.jakub.meteor_wynn.utils.profession;
 
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import vip.jakub.meteor_wynn.profession.types.ProfState;
-import vip.jakub.meteor_wynn.profession.types.ProfType;
-import vip.jakub.meteor_wynn.profession.types.ResourceType;
-
-import java.util.UUID;
+import vip.jakub.meteor_wynn.utils.profession.resources.ResourceType;
 
 public class Profession {
-    private final ProfType type;
+    private final ProfessionType type;
     private final ResourceType resource;
     private final Vec3d position;
     private final int positionHash;
 
-    private ProfState state = ProfState.UNKNOWN;
+    private ProfessionState state = ProfessionState.UNKNOWN;
 
     private int remainingSeconds = -1;
     private long timerUpdatedAt = 0;
 
-    public Profession(ProfType type, ResourceType resource, Vec3d position, int positionHash)
+    public Profession(ProfessionType type, ResourceType resource, Vec3d position, int positionHash)
     {
         if (!type.getResourceClass().isInstance(resource))
             throw new IllegalArgumentException("Invalid resource for profession " + type);
@@ -33,16 +28,16 @@ public class Profession {
     public void updateTimer(int seconds) {
         this.remainingSeconds = seconds;
         this.timerUpdatedAt = System.currentTimeMillis();
-        this.state = ProfState.HARVESTED;
+        this.state = ProfessionState.HARVESTED;
     }
 
     public void setAvailable() {
-        this.state = ProfState.AVAILABLE;
+        this.state = ProfessionState.AVAILABLE;
         this.remainingSeconds = 0;
     }
 
     public int getRemainingSeconds() {
-        if (state != ProfState.HARVESTED)
+        if (state != ProfessionState.HARVESTED)
             return 0;
 
         long elapsed = (System.currentTimeMillis() - timerUpdatedAt) / 1000;
@@ -50,11 +45,11 @@ public class Profession {
         return (int) Math.max(0, remainingSeconds - elapsed);
     }
 
-    public ProfState getState() {
+    public ProfessionState getState() {
         return state;
     }
 
-    public ProfType getType()
+    public ProfessionType getType()
     {
         return type;
     }

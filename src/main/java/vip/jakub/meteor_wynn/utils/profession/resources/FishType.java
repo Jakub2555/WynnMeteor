@@ -1,4 +1,4 @@
-package vip.jakub.meteor_wynn.profession.types;
+package vip.jakub.meteor_wynn.utils.profession.resources;
 
 public enum FishType implements ResourceType {
     GUDGEON("Gudgeon Fish"),
@@ -24,5 +24,10 @@ public enum FishType implements ResourceType {
     public String getDisplayName()
     {
         return displayName;
+    }
+
+    @Override
+    public String getName() {
+        return this.name();
     }
 }

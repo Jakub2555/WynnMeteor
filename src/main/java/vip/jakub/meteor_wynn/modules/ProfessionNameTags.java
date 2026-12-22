@@ -8,12 +8,10 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.NametagUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3d;
 import vip.jakub.meteor_wynn.MeteorWynn;
-import vip.jakub.meteor_wynn.profession.Profession;
-import vip.jakub.meteor_wynn.profession.ProfessionUtils;
-import vip.jakub.meteor_wynn.profession.types.ProfType;
+import vip.jakub.meteor_wynn.utils.profession.ProfessionCache;
+import vip.jakub.meteor_wynn.utils.profession.Profession;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -53,8 +51,10 @@ public class ProfessionNameTags extends Module {
             return;
 
         professions.clear();
-        professions = ProfessionUtils.getProfessions();
-        professions.sort(Comparator.comparing((p) -> p.getPosition().distanceTo(mc.gameRenderer.getCamera().getCameraPos())));
+        professions = ProfessionCache.getAsList();
+
+        professions.removeIf(p -> p.getPosition().distanceTo(mc.player.getEntityPos()) > 100);
+        professions.sort(Comparator.comparing(p -> p.getPosition().distanceTo(mc.player.getEntityPos())));
     }
 
     @EventHandler
