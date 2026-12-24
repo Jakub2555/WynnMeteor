@@ -20,11 +20,7 @@ import net.minecraft.util.math.Vec3d;
 import vip.jakub.meteor_wynn.MeteorWynn;
 import baritone.api.BaritoneAPI;
 import vip.jakub.meteor_wynn.gui.widgets.CurveEditorWidget;
-import vip.jakub.meteor_wynn.utils.profession.ProfessionCache;
-import vip.jakub.meteor_wynn.utils.profession.ProfessionState;
-import vip.jakub.meteor_wynn.utils.profession.ProfessionType;
-import vip.jakub.meteor_wynn.utils.profession.Profession;
-import vip.jakub.meteor_wynn.utils.profession.ProfessionUtils;
+import vip.jakub.meteor_wynn.utils.profession.*;
 import vip.jakub.meteor_wynn.utils.profession.resources.*;
 import vip.jakub.meteor_wynn.utils.rotation.CurveUtils;
 import vip.jakub.meteor_wynn.utils.rotation.Rotation;
@@ -39,10 +35,42 @@ public class AutoProfession extends Module {
     private final SettingGroup sgGeneral = this.settings.getDefaultGroup();
     private final SettingGroup sgRotation = this.settings.createGroup("Rotation");
 
-    private final Setting<AutomationType> automationType = sgGeneral.add(new EnumSetting.Builder<AutomationType>()
-            .name("Automation type")
-            .description("Which way to perform profession farming.")
-            .defaultValue(AutomationType.RECORDING)
+    private final Setting<ProfessionType> profession = sgGeneral.add(new EnumSetting.Builder<ProfessionType>()
+        .name("Profession")
+        .description("Which profession to work on.")
+        .defaultValue(ProfessionType.MINING)
+        .build()
+    );
+
+    private final Setting<OreType> miningResource = sgGeneral.add(new EnumSetting.Builder<OreType>()
+        .name("Resource")
+        .description("Resource to mine.")
+        .defaultValue(OreType.COPPER)
+        .visible(() -> profession.get() == ProfessionType.MINING)
+        .build()
+    );
+
+    private final Setting<FishType> fishingResource = sgGeneral.add(new EnumSetting.Builder<FishType>()
+        .name("Resource")
+        .description("Fish to catch.")
+        .defaultValue(FishType.GUDGEON)
+        .visible(() -> profession.get() == ProfessionType.FISHING)
+        .build()
+    );
+
+    private final Setting<GrainType> farmingResource = sgGeneral.add(new EnumSetting.Builder<GrainType>()
+        .name("Resource")
+        .description("Grain to farm.")
+        .defaultValue(GrainType.WHEAT)
+        .visible(() -> profession.get() == ProfessionType.FARMING)
+        .build()
+    );
+
+    private final Setting<LogType> woodCuttingResource = sgGeneral.add(new EnumSetting.Builder<LogType>()
+        .name("Resource")
+        .description("Wood to cut.")
+        .defaultValue(LogType.OAK)
+        .visible(() -> profession.get() == ProfessionType.WOODCUTTING)
         .build()
     );
 
@@ -53,123 +81,79 @@ public class AutoProfession extends Module {
         .build()
     );
 
-    private Setting<Boolean> repeatRecording = sgGeneral.add(new BoolSetting.Builder()
-            .name("Repeat")
-            .description("Repeat the recording until module stop.")
-            .defaultValue(true)
-            .visible(() -> automationType.get() == AutomationType.RECORDING)
-        .build()
-    );
-
-    // -- AUTOMATION TYPE DETECTION -----------------------------
-    private final Setting<ProfessionType> profession = sgGeneral.add(new EnumSetting.Builder<ProfessionType>()
-            .name("Profession")
-            .description("Which profession to work on.")
-            .defaultValue(ProfessionType.MINING)
-            .visible(() -> automationType.get() == AutomationType.DETECTION)
-        .build()
-    );
-
-    private final Setting<OreType> miningResource = sgGeneral.add(new EnumSetting.Builder<OreType>()
-            .name("Resource")
-            .description("Resource to mine.")
-            .defaultValue(OreType.COPPER)
-            .visible(() -> profession.get() == ProfessionType.MINING && automationType.get() == AutomationType.DETECTION)
-        .build()
-    );
-
-    private final Setting<FishType> fishingResource = sgGeneral.add(new EnumSetting.Builder<FishType>()
-            .name("Resource")
-            .description("Fish to catch.")
-            .defaultValue(FishType.GUDGEON)
-            .visible(() -> profession.get() == ProfessionType.FISHING && automationType.get() == AutomationType.DETECTION)
-        .build()
-    );
-
-    private final Setting<GrainType> farmingResource = sgGeneral.add(new EnumSetting.Builder<GrainType>()
-            .name("Resource")
-            .description("Grain to farm.")
-            .defaultValue(GrainType.WHEAT)
-            .visible(() -> profession.get() == ProfessionType.FARMING && automationType.get() == AutomationType.DETECTION)
-        .build()
-    );
-
-    private final Setting<LogType> woodCuttingResource = sgGeneral.add(new EnumSetting.Builder<LogType>()
-            .name("Resource")
-            .description("Wood to cut.")
-            .defaultValue(LogType.OAK)
-            .visible(() -> profession.get() == ProfessionType.WOODCUTTING && automationType.get() == AutomationType.DETECTION)
-        .build()
-    );
-
-    private final Setting<Double> rotationDuration = sgRotation.add(new DoubleSetting.Builder()
+    private final Setting<Double> rotationDuration = sgRotation.add(
+        new DoubleSetting.Builder()
             .name("Rotation duration")
             .description("Rotation duration in milliseconds.")
             .defaultValue(500)
             .range(50, 3000)
             .sliderRange(50, 3000)
-        .build()
+            .build()
     );
 
-    private final Setting<Double> curveX1 = sgRotation.add(new DoubleSetting.Builder()
+    private final Setting<Double> curveX1 = sgRotation.add(
+        new DoubleSetting.Builder()
             .name("Curve x1")
             .defaultValue(0.42)
             .range(0, 1)
-        .build()
+            .build()
     );
 
-    private final Setting<Double> curveY1 = sgRotation.add(new DoubleSetting.Builder()
+    private final Setting<Double> curveY1 = sgRotation.add(
+        new DoubleSetting.Builder()
             .name("Curve y1")
             .defaultValue(0.0)
             .range(0, 1)
-        .build()
+            .build()
     );
 
-    private final Setting<Double> curveX2 = sgRotation.add(new DoubleSetting.Builder()
+    private final Setting<Double> curveX2 = sgRotation.add(
+        new DoubleSetting.Builder()
             .name("Curve x2")
             .defaultValue(0.58)
             .range(0, 1)
-        .build()
+            .build()
     );
 
-    private final Setting<Double> curveY2 = sgRotation.add(new DoubleSetting.Builder()
+    private final Setting<Double> curveY2 = sgRotation.add(
+        new DoubleSetting.Builder()
             .name("Curve y2")
             .defaultValue(1.0)
             .range(0, 1)
-        .build()
+            .build()
     );
 
     private final Setting<Double> jitterMultiplier = sgRotation.add(new DoubleSetting.Builder()
-            .name("Jitter")
-            .description("Adds a jitter to the rotations.")
-            .defaultValue(1.d)
-            .min(1.d)
-            .max(3.d)
+        .name("Jitter")
+        .description("Adds a jitter to the rotations.")
+        .defaultValue(1.d)
+        .min(1.d)
+        .max(3.d)
         .build()
     );
 
     private final Setting<Integer> overshootChance = sgRotation.add(new IntSetting.Builder()
-            .name("Overshoot chance")
-            .description("Chance to overshoot target")
-            .defaultValue(30)
-            .min(0)
-            .max(100)
+        .name("Overshoot chance")
+        .description("Chance to overshoot target")
+        .defaultValue(30)
+        .min(0)
+        .max(100)
         .build()
     );
 
     private final Setting<Double> overshootDistance = sgRotation.add(new DoubleSetting.Builder()
-            .name("Overshoot distance")
-            .description("Distance to overshoot")
-            .defaultValue(2.d)
-            .min(0.d)
-            .max(10.d)
+        .name("Overshoot distance")
+        .description("Distance to overshoot")
+        .defaultValue(2.d)
+        .min(0.d)
+        .max(10.d)
         .build()
     );
 
     private final Setting<SettingColor> color = sgRotation.add(new ColorSetting.Builder()
-            .name("marker color")
-            .description("The color of the marker.")
-            .defaultValue(Color.RED)
+        .name("marker color")
+        .description("The color of the marker.")
+        .defaultValue(Color.RED)
         .build()
     );
 
@@ -404,10 +388,5 @@ public class AutoProfession extends Module {
         TARGET,
         JITTER,
         NONE
-    }
-
-    private enum AutomationType {
-        RECORDING,
-        DETECTION
     }
 }

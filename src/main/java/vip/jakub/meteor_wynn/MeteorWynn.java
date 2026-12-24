@@ -8,16 +8,13 @@ import vip.jakub.meteor_wynn.commands.DumpItemCommand;
 import vip.jakub.meteor_wynn.commands.ProfClearCacheCommand;
 import vip.jakub.meteor_wynn.commands.RecordCommand;
 import vip.jakub.meteor_wynn.gui.tabs.MeteorWynnTab;
-import vip.jakub.meteor_wynn.modules.AutoProfession;
+import vip.jakub.meteor_wynn.modules.*;
 import com.mojang.logging.LogUtils;
 import meteordevelopment.meteorclient.addons.GithubRepo;
 import meteordevelopment.meteorclient.addons.MeteorAddon;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import org.slf4j.Logger;
-import vip.jakub.meteor_wynn.modules.ProfessionESP;
-import vip.jakub.meteor_wynn.modules.ProfessionLogger;
-import vip.jakub.meteor_wynn.modules.ProfessionNameTags;
 import vip.jakub.meteor_wynn.utils.profession.ProfessionCache;
 import vip.jakub.meteor_wynn.utils.recording.Recorder;
 import vip.jakub.meteor_wynn.utils.recording.RecordingManager;
@@ -54,6 +51,7 @@ public class MeteorWynn extends MeteorAddon {
 
         LOG.info("Registering modules");
         Modules.get().add(new AutoProfession());
+        Modules.get().add(new AutoProfession2());
         Modules.get().add(new ProfessionESP());
         Modules.get().add(new ProfessionNameTags());
         Modules.get().add(new ProfessionLogger());

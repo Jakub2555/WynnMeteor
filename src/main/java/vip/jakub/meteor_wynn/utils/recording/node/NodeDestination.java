@@ -1,10 +1,10 @@
 package vip.jakub.meteor_wynn.utils.recording.node;
 
 public class NodeDestination extends Node{
+
     private final double x;
     private final double y;
     private final double z;
-
     public NodeDestination(double x, double y, double z) {
         this.x = x;
         this.y = y;
